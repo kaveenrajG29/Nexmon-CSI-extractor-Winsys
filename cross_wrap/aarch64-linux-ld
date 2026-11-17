@@ -1,0 +1,2 @@
+#!/bin/sh
+LD_LIBRARY_PATH=/home/naveen/Desktop/router_setup/nexmon/nexmon/am-toolchains/brcm-arm-hnd/crosstools-aarch64-gcc-5.5-linux-4.1-glibc-2.26-binutils-2.28.1/lib exec /home/naveen/Desktop/router_setup/nexmon/nexmon/am-toolchains/brcm-arm-hnd/crosstools-aarch64-gcc-5.5-linux-4.1-glibc-2.26-binutils-2.28.1/bin/aarch64-buildroot-linux-gnu-ld "$@"

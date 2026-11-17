@@ -1,0 +1,6 @@
+# Too large for GitHub / rebuildable
+nexmon/
+tcpdump_build/
+# CSI captures
+*.pcap
+csi_data/
