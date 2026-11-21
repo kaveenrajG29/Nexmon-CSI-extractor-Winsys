@@ -107,11 +107,19 @@ Expected: `2 received, 0% packet loss`
 cd ~/Desktop/router_setup
 ```
 
+Stop the router from changing its Wi-Fi channel by itself (needed after every reboot):
+
+```
+ssh asus 'killall acsd'
+```
+
+Expected: no output. `killall: acsd: no process killed` is also fine (already stopped).
+
 ```
 ./start_csi.sh
 ```
 
-Expected: five progress lines ending with `Done`. If a line starts with `ERROR`, see Part 4.
+Expected: six progress lines ending with `Done` (step 2 sets the router clock to the laptop time). If a line starts with `ERROR`, see Part 4.
 
 Different channel or MAC:
 
@@ -188,7 +196,16 @@ csi = d.unpack(samples["csi"])
 | Ping to transmitter fails | Transmitter LAN IP still `192.168.1.x`, redo Step 3 |
 | Laptop not on channel 149 | Reconnect to the transmitter's 5 GHz network (Step 4) |
 | No CSI packets in Step 7 | Run `./start_csi.sh 149/80 none`, repeat Step 7. Packets now = MAC wrong. Still none = check `ssh asus '/jffs/nexutil -I eth6 -k'` shows 149/80 |
+| Still no CSI with `none`, channel 149/80 correct, ping replies OK | CSI extractor is stuck. Power the RT-AC86U off and on, wait 1 minute, then redo Step 5 (`killall acsd` + `./start_csi.sh`) |
+| Channel no longer 149/80 during a capture | The router's auto channel moved it. `ssh asus 'killall acsd'`, then `./start_csi.sh` |
+| tcpdump prints nothing at all, or `Segmentation fault` | A reboot corrupted the router's copy. Put the good one back: `scp -O ~/Desktop/router_setup/tcpdump_build/tcpdump-4.99.5/tcpdump asus:/jffs/tcpdump`. Check: `ssh asus '/jffs/tcpdump -D'` lists interfaces. If the laptop copy is gone, run `./build_tcpdump.sh` |
+| Router date/time wrong (e.g. May 2018) | Normal after a reboot (no internet). `./start_csi.sh` sets it from the laptop |
+| `SROM CRC Error` in `dmesg` | Probably harmless; CSI has worked with it before. Ignore unless other errors appear |
 | `sh: iw: not found` | You typed it on the router. Type `exit` and retry |
+
+## After every router reboot or power cut
+
+A reboot resets the firmware, monitor mode, channel and clock. Redo Step 5 (`ssh asus 'killall acsd'`, then `./start_csi.sh`) before capturing. If tcpdump then fails, see the `Segmentation fault` row above.
 
 ## MAC filter rules
 

@@ -8,13 +8,20 @@ CHAN=${1:-149/80}
 MAC=${2:-a8:5e:45:95:c0:1c}
 PATCHED=9ac67028
 
-echo "1/5 Checking monitor router 192.168.1.2 ..."
+echo "1/6 Checking monitor router 192.168.1.2 ..."
 if ! ping -c 1 -W 2 192.168.1.2 > /dev/null; then
     echo "ERROR: 192.168.1.2 not reachable. Check the Ethernet cable."
     exit 1
 fi
 
-echo "2/5 Checking firmware ..."
+echo "2/6 Setting router clock to laptop time ..."
+# Router has no internet/NTP, so its clock resets on every reboot. tcpdump on the
+# router timestamps the CSI, so copy the laptop's time over (in UTC, so the router's
+# time zone setting doesn't matter).
+ssh asus "date -u -s '$(date -u '+%Y-%m-%d %H:%M:%S')'" > /dev/null
+echo "    Router time: $(ssh asus 'date -u') (laptop: $(date -u))"
+
+echo "3/6 Checking firmware ..."
 if ! ssh asus '/usr/sbin/wl -i eth6 ver' | grep -q "$PATCHED"; then
     echo "    Original firmware found, loading patched firmware ..."
     ssh asus '/sbin/rmmod dhd; /sbin/insmod /jffs/dhd.ko'
@@ -26,7 +33,7 @@ if ! ssh asus '/usr/sbin/wl -i eth6 ver' | grep -q "$PATCHED"; then
 fi
 echo "    Patched firmware OK"
 
-echo "3/5 Making CSI parameters (channel $CHAN, MAC $MAC) ..."
+echo "4/6 Making CSI parameters (channel $CHAN, MAC $MAC) ..."
 if [ "$MAC" = "none" ]; then
     PARAMS=$(ssh asus "/jffs/makecsiparams -c $CHAN -C 0xf -N 1")
 else
@@ -34,14 +41,14 @@ else
 fi
 echo "    $PARAMS"
 
-echo "4/5 Configuring CSI extractor ..."
+echo "5/6 Configuring CSI extractor ..."
 ssh asus "/usr/sbin/wl -i eth6 monitor 0; /usr/sbin/wl -i eth6 up; /sbin/ifconfig eth6 up; /jffs/nexutil -I eth6 -s500 -b -l34 -v$PARAMS"
 if [ $? -ne 0 ]; then
     echo "ERROR: nexutil failed. Send this output for help."
     exit 1
 fi
 
-echo "5/5 Enabling monitor mode ..."
+echo "6/6 Enabling monitor mode ..."
 ssh asus '/usr/sbin/wl -i eth6 monitor 1'
 echo "    Channel now: $(ssh asus '/jffs/nexutil -I eth6 -k')"
 
